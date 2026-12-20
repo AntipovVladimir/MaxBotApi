@@ -123,6 +123,8 @@ Install-Package MaxBotApi
 <a id="changelog"></a>
 
 ---
+## изменения 1.0.19.5
+- Коррекитировка поля User в BotAddedUpdate и BotRemovedUpdate - оно опциональное, не передается только если событие происходит в канале. 
 ## изменения 1.0.19.4
 - Удалено поле User из BotAddedUpdate (см https://dev.max.ru/docs-api/changelog-api/ за ноябрь 2026)
 

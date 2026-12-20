@@ -153,7 +153,13 @@ public class BotAddedUpdate : Update
     /// </summary>
     [JsonPropertyName("chat_id")]
     public long ChatId { get; set; }
-  
+
+    /// <summary>
+    /// Пользователь, добавивший бота в чат
+    /// </summary>
+    [JsonPropertyName("user")]
+    public User? User { get; set; }
+
     /// <summary>
     /// Указывает, был ли бот добавлен в канал или нет
     /// </summary>
@@ -175,7 +181,7 @@ public class BotRemovedUpdate : Update
     /// Пользователь, удаливший бота из чата
     /// </summary>
     [JsonPropertyName("user")]
-    public required User User { get; set; }
+    public User? User { get; set; }
 
     /// <summary>
     /// Указывает, был ли бот удалён из канала или нет
@@ -504,11 +510,12 @@ public class BotAdminPermissionsUpdate : Update
     [JsonPropertyName("permissions")]
     public ChatAdminPermission[]? Permissions { get; set; }
 }
- 
+
 public class MessageDeliveredUpdate : Update
 {
     // Заглушка, апдейт еще не задокументирован
 }
+
 public class MessageReadUpdate : Update
 {
     // Заглушка, апдейт еще не задокументирован
