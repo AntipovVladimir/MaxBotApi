@@ -15,6 +15,8 @@ public interface IRequest
     /// <summary>Generate content of HTTP message</summary>
     /// <returns>Content of HTTP request</returns>
     HttpContent? ToHttpContent();
+    
+    string? IdempotencyKey { get; set; }
 }
 
 public interface IRequest<TResponse> : IRequest;

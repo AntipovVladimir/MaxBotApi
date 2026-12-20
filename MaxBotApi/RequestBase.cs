@@ -14,6 +14,9 @@ public abstract class RequestBase<TResponse>(string methodName) : IRequest<TResp
 
     [JsonIgnore]
     public bool IsWebhookResponse { get; set; }
+    
+    [JsonIgnore]
+    public string? IdempotencyKey  { get; set; }
 
     [JsonInclude]
     internal string? Method => IsWebhookResponse ? MethodName : null;

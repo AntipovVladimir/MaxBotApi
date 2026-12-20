@@ -29,6 +29,10 @@ namespace MaxBotApi.Models;
 [CustomJsonDerivedType(typeof(BotAdminPermissionsUpdate), "bot_admin_permissions_changed")]
 [CustomJsonDerivedType(typeof(MessageDeliveredUpdate), "message_delivered")]
 [CustomJsonDerivedType(typeof(MessageReadUpdate), "message_read")]
+[CustomJsonDerivedType(typeof(ScheduledMessageCreatedUpdate), "scheduled_message_created")]
+[CustomJsonDerivedType(typeof(ScheduledMessageEditedUpdate), "scheduled_message_edited")]
+[CustomJsonDerivedType(typeof(ScheduledMessageRemovedUpdate), "scheduled_message_removed")]
+[CustomJsonDerivedType(typeof(ScheduledMessageFailedUpdate), "scheduled_message_failed")]
 public abstract class Update
 {
     /// <summary>
@@ -456,9 +460,10 @@ public class CommentRemovedUpdate : Update
 
     /// <summary>
     /// Пользователь, удаливший комментарий
+    /// В событии comment_removed параметр user_id перестал быть обязательным и может принимать значение null, если удалённый комментарий был оставлен от имени канала
     /// </summary>
     [JsonPropertyName("user_id")]
-    public long UserId { get; set; }
+    public long? UserId { get; set; }
 
     /// <summary>
     /// Идентификатор поста в канале
@@ -519,4 +524,77 @@ public class MessageDeliveredUpdate : Update
 public class MessageReadUpdate : Update
 {
     // Заглушка, апдейт еще не задокументирован
+}
+
+public class ScheduledMessageCreatedUpdate : Update
+{
+    /// <summary>
+    /// Новое созданное сообщение
+    /// </summary>
+    [JsonPropertyName("message")]
+    public required ScheduledMessage Message { get; set; }
+
+    /// <summary>
+    /// Текущий язык пользователя в формате IETF BCP 47
+    /// </summary>
+    [JsonPropertyName("user_locale")]
+    public string? UserLocale { get; set; }
+}
+
+public class ScheduledMessageEditedUpdate : Update
+{
+    /// <summary>
+    /// Отредактированное сообщение
+    /// </summary>
+    [JsonPropertyName("message")]
+    public required ScheduledMessage Message { get; set; }
+}
+
+public class ScheduledMessageRemovedUpdate : Update
+{
+    /// <summary>
+    /// ID удаленного сообщения или поста
+    /// </summary>
+    [JsonPropertyName("message_id")]
+    public required string MessageId { get; set; }
+
+    /// <summary>
+    /// ID чата или канала, где произошло событие
+    /// </summary>
+    [JsonPropertyName("chat_id")]
+    public long ChatId { get; set; }
+
+    /// <summary>
+    /// Пользователь, удаливший сообщение или пост
+    /// </summary>
+    [JsonPropertyName("user_id")]
+    public long UserId { get; set; }
+}
+
+public class ScheduledMessageFailedUpdate : Update
+{
+    /// <summary>
+    /// ID отложенного сообщения или поста, который не удалось отправить
+    /// </summary>
+    [JsonPropertyName("message_id")]
+    public required string MessageId { get; set; }
+
+    /// <summary>
+    /// ID чата или канала, в котором отложенное сообщение не удалось отправить
+    /// </summary>
+    [JsonPropertyName("chat_id")]
+    public long ChatId { get; set; }
+
+    /// <summary>
+    /// ID пользователя, создавшего отложенное сообщение или пост, который не удалось отправить
+    /// </summary>
+    [JsonPropertyName("user_id")]
+    public long UserId { get; set; }
+    
+    /// <summary>
+    /// Причина возникновения события
+    /// Возможные значения: 1 — исчерпан лимит попыток отправки
+    /// </summary>
+    [JsonPropertyName("reason")]
+    public int? Reason { get; set; }
 }

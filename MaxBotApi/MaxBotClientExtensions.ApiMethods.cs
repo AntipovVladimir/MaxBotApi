@@ -78,7 +78,6 @@ public static partial class MaxBotClientExtensions
         public async Task<BotInfo> GetMe(CancellationToken cancellationToken = default)
             => await botClient.ThrowIfNull().SendRequest(new GetMeRequest(), cancellationToken).ConfigureAwait(false);
 
-        #endregion
 
         /// <summary>
         /// Метод изменяет информацию в профиле бота
@@ -102,6 +101,8 @@ public static partial class MaxBotClientExtensions
         /// <returns>ApiResponse</returns>
         public async Task<CommandsResponse> EditMe(IEnumerable<BotCommand>? commands = null, CancellationToken cancellationToken = default)
             => await botClient.ThrowIfNull().SendRequest(new EditMeRequest() { Commands = commands, }, cancellationToken).ConfigureAwait(false);
+
+        #endregion
 
         #region Upload
 
@@ -633,6 +634,141 @@ public static partial class MaxBotClientExtensions
         /// <returns>CommentMessage</returns>
         public async Task<CommentMessage> GetComment(string messageId, string commentId, CancellationToken cancellationToken = default) =>
             await botClient.ThrowIfNull().SendRequest(new GetCommentRequest(messageId, commentId), cancellationToken).ConfigureAwait(false);
+
+        #endregion
+
+
+        #region Scheduled Messages
+
+        /// <summary>
+        /// Возвращает отложенное сообщение или пост, а также массив отложенных сообщений или постов до момента запланированной отправки
+        /// </summary>
+        /// <param name="messageIds">Список ID отложенных сообщений или постов, которые нужно получить (через запятую). В списке может быть максимум 50 ID</param>
+        /// <param name="before">Время, до которого будут запрошены все комментарии с начала чата</param>
+        /// <param name="after">Время, начиная с которого будут запрошены все комментарии до конца чата</param>
+        /// <param name="from">Устаревший параметр, скоро будет удалён. Используйте параметр before. Время начала для запрашиваемых сообщений</param>
+        /// <param name="to">Устаревший параметр, скоро будет удалён. Используйте параметр after. Время окончания для запрашиваемых сообщений</param>
+        /// <param name="count">По умолчанию: 50. Количество комментариев, которое вы хотите получить в ответе: от 1 до 100</param>
+        /// <param name="cancellationToken"></param>
+        /// <returns>CommentsResponse</returns>
+        public async Task<ScheduledMessagesResponse> GetScheduledMessages(IEnumerable<string> messageIds, DateTime? before = null,
+            DateTime? after = null, DateTime? from = null, DateTime? to = null, int? count = null, CancellationToken cancellationToken = default) =>
+            await botClient.ThrowIfNull().SendRequest(new GetScheduledMessagesRequest(messages_ids: messageIds)
+            {
+                Before = before, After = after, Count = count, From = from, To = to
+            }, cancellationToken).ConfigureAwait(false);
+
+        /// <summary>
+        /// Возвращает отложенное сообщение или пост, а также массив отложенных сообщений или постов до момента запланированной отправки
+        /// </summary>
+        /// <param name="chatId">ID чата или канала, из которого нужно получить отложенные сообщения или посты.</param>
+        /// <param name="before">Время, до которого будут запрошены все отложенные сообщения или посты, начиная с первого опубликованного</param>
+        /// <param name="after">Время, начиная с которого будут запрошены все отложенные сообщения или посты, — вплоть до последнего опубликованного.</param>
+        /// <param name="from">Устаревший параметр, скоро будет удалён. Используйте параметр before. Время начала для запрашиваемых сообщений</param>
+        /// <param name="to">Устаревший параметр, скоро будет удалён. Используйте параметр after. Время окончания для запрашиваемых сообщений</param>
+        /// <param name="count">По умолчанию: 50. Количество комментариев, которое вы хотите получить в ответе: от 1 до 100</param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        public async Task<ScheduledMessagesResponse> GetScheduledMessages(long chatId, DateTime? before = null, DateTime? after = null, DateTime? from = null,
+            DateTime? to = null, int? count = null, CancellationToken cancellationToken = default)
+            => await botClient.ThrowIfNull().SendRequest(new GetScheduledMessagesRequest(chatId)
+            {
+                Before = before, After = after, Count = count, From = from, To = to
+            }, cancellationToken).ConfigureAwait(false);
+
+        /// <summary>
+        /// Отправляет отложенное сообщение в диалог, чат или канал
+        /// </summary>
+        /// <param name="chatId">Если отложенное сообщение отправляется в чат или канал, укажите ID этого чата или канала.</param>
+        /// <param name="scheduledAt">Запланированное время отправки отложенного сообщения. Должно быть больше текущего времени. Сообщение можно отложить максимум на 365 дней</param>
+        /// <param name="text">до 4000 символов. Текст комментария</param>
+        /// <param name="disableLinkPreview">Если false, сервер не будет генерировать предпросмотр для ссылок в тексте. Работает только для десктоп-клиента</param>
+        /// <param name="link">Ссылка на комментарий</param>
+        /// <param name="format">Возможные значения в enum: "markdown" "html". Разметка текста комментария. Для комментариев не поддерживается упоминание других пользователей и гиперссылки</param>
+        /// <param name="attachments">Вложения сообщения. Если поле пустое или равно null, изменений не произойдёт. Если массив пуст, все вложения будут удалены</param>
+        /// <param name="cancellationToken"></param>
+        /// <returns>ApiCommentMessage</returns>
+        public async Task<ApiScheduledMessage> SendScheduledMessageToChat(long chatId, DateTime scheduledAt, string? text, bool disableLinkPreview = false,
+            NewMessageLink? link = null,
+            TextFormat? format = null, IEnumerable<AttachmentRequest>? attachments = null, CancellationToken cancellationToken = default)
+            => await botClient.ThrowIfNull().SendRequest(new SendScheduledMessageToChatRequest(chatId, disableLinkPreview)
+            {
+                Text = text,
+                Attachments = attachments,
+                Format = format ?? TextFormat.HTML,
+                Link = link,
+                ScheduledAt = scheduledAt,
+            }, cancellationToken).ConfigureAwait(false);
+
+        /// <summary>
+        /// Отправляет отложенное сообщение в диалог, чат или канал
+        /// </summary>
+        /// <param name="userId">Если вы хотите отправить отложенное сообщение пользователю, укажите ID этого пользователя</param>
+        /// <param name="scheduledAt">Запланированное время отправки отложенного сообщения. Должно быть больше текущего времени. Сообщение можно отложить максимум на 365 дней</param>
+        /// <param name="text">до 4000 символов. Текст комментария</param>
+        /// <param name="disableLinkPreview">Если false, сервер не будет генерировать предпросмотр для ссылок в тексте. Работает только для десктоп-клиента</param>
+        /// <param name="link">Ссылка на комментарий</param>
+        /// <param name="format">Возможные значения в enum: "markdown" "html". Разметка текста комментария. Для комментариев не поддерживается упоминание других пользователей и гиперссылки</param>
+        /// <param name="attachments">Вложения сообщения. Если поле пустое или равно null, изменений не произойдёт. Если массив пуст, все вложения будут удалены</param>
+        /// <param name="cancellationToken"></param>
+        /// <returns>ApiCommentMessage</returns>
+        public async Task<ApiScheduledMessage> SendScheduledMessage(long userId, DateTime scheduledAt, string? text, bool disableLinkPreview = false,
+            NewMessageLink? link = null,
+            TextFormat? format = null, IEnumerable<AttachmentRequest>? attachments = null, CancellationToken cancellationToken = default)
+            => await botClient.ThrowIfNull().SendRequest(new SendScheduledMessageToUserRequest(userId, disableLinkPreview)
+            {
+                Text = text,
+                Attachments = attachments,
+                Format = format ?? TextFormat.HTML,
+                Link = link,
+                ScheduledAt = scheduledAt,
+            }, cancellationToken).ConfigureAwait(false);
+
+
+        /// <summary>
+        /// Редактирует отложенные сообщения и посты до момента запланированной отправки
+        /// </summary>
+        /// <param name="messageId">Идентификатор поста (mid), комментарий к которому вы хотите отредактировать</param>
+        /// <param name="scheduledAt">Запланированное время отправки отложенного сообщения в формате Unix timestamp в миллисекундах. Должно быть больше текущего времени. Сообщение можно отложить максимум на 365 дней</param>
+        /// <param name="text">до 4000 символов. Текст комментария</param>
+        /// <param name="link">Ссылка на комментарий</param>
+        /// <param name="format">Возможные значения в enum: "markdown" "html". Разметка текста комментария. Для комментариев не поддерживается упоминание других пользователей и гиперссылки</param>
+        /// <param name="attachments">Вложения сообщения. Если поле пустое или равно null, изменений не произойдёт. Если массив пуст, все вложения будут удалены</param>
+        /// <param name="cancellationToken"></param>
+        /// <returns>ApiResponse</returns>
+        public async Task<ScheduledMessage> EditScheduledMessage(string messageId, DateTime scheduledAt, string? text, NewMessageLink? link = null,
+            TextFormat? format = null,
+            IEnumerable<AttachmentRequest>? attachments = null,
+            CancellationToken cancellationToken = default)
+            => await botClient.ThrowIfNull().SendRequest(new EditScheduledMessageRequest(messageId)
+            {
+                Text = text,
+                Link = link,
+                Format = format ?? TextFormat.HTML,
+                ScheduledAt = scheduledAt
+            }, cancellationToken).ConfigureAwait(false);
+
+        /// <summary>
+        /// Удаляет отложенные сообщения или посты до момента запланированной отправки
+        /// Бот должен быть администратором и иметь право на удаление сообщений или постов
+        /// Можно удалять не более двух отложенных сообщений в секунду в одном диалоге, групповом чате или канале. При превышении этого лимита сообщения следует ставить в очередь или делать задержку перед удалением
+        /// </summary>
+        /// <param name="messageId">Идентификатор поста (mid), комментарий к которому надо удалить</param>
+        /// <param name="cancellationToken"></param>
+        /// <returns>ApiResponse</returns>
+        public async Task<ApiResponse> DeleteScheduledMessage(string messageId, CancellationToken cancellationToken = default) =>
+            await botClient.ThrowIfNull().SendRequest(new DeleteScheduledMessageRequest(messageId), cancellationToken).ConfigureAwait(false);
+
+
+        /// <summary>
+        /// Возвращает информацию о комментарии к посту в канале по его идентификатору (mid)
+        /// Для этого бот, чей токен access_token используется для авторизации, должен быть администратором этого канала с правом read_all_messages
+        /// </summary>
+        /// <param name="messageId">Идентификатор поста (mid), к которому относится комментарий</param>
+        /// <param name="cancellationToken"></param>
+        /// <returns>CommentMessage</returns>
+        public async Task<ScheduledMessage> GetScheduledMessage(string messageId, CancellationToken cancellationToken = default) =>
+            await botClient.ThrowIfNull().SendRequest(new GetScheduledMessageRequest(messageId), cancellationToken).ConfigureAwait(false);
 
         #endregion
     }

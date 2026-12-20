@@ -116,6 +116,9 @@ public enum UpdateType
     [JsonStringEnumMemberName("message_chat_created")]
     MessageChatCreated,
 
+    /// <summary>
+    /// изменены права бота-администратора в канале или групповом чате. Событие возвращается пока только через Webhook – для Long Polling недоступно
+    /// </summary>
     [JsonStringEnumMemberName("bot_admin_permissions_changed")]
     BotAdminPermissionsChanged,
 
@@ -123,5 +126,29 @@ public enum UpdateType
     MessageDelivered,
 
     [JsonStringEnumMemberName("message_read")]
-    MessageRead
+    MessageRead,
+
+    /// <summary>
+    /// создано отложенное сообщение в чате или пост в канале с указанием запланированного времени отправки. Пока событие работает только в каналах для отложенных постов. Возникает при отправке POST-запроса /scheduled-messages
+    /// </summary>
+    [JsonStringEnumMemberName("scheduled_message_created")]
+    ScheduledMessageCreated,
+
+    /// <summary>
+    /// отредактировано отложенное сообщение или пост. Пока событие работает только в каналах для отложенных постов. Событие возникает при отправке PUT-запроса /scheduled-messages
+    /// </summary>
+    [JsonStringEnumMemberName("scheduled_message_edited")]
+    ScheduledMessageEdited,
+
+    /// <summary>
+    /// удалено отложенное сообщение или пост. Пока событие работает только в каналах для отложенных постов. Событие возникает при отправке DELETE-запроса /scheduled-messages
+    /// </summary>
+    [JsonStringEnumMemberName("scheduled_message_removed")]
+    ScheduledMessageRemoved,
+
+    /// <summary>
+    /// ошибка отправки отложенного сообщения или поста. Пока событие работает только в каналах для отложенных постов. Событие возникает после того, как исчерпан лимит попыток отправки. В этом случае отложенные сообщения или посты помечаются как ошибочные. Например, если канал, в который отправлен отложенный пост, был удалён до запланированного времени отправки поста, бэкенд не отправляет сообщение, а удаляет его с указанием причины
+    /// </summary>
+    [JsonStringEnumMemberName("scheduled_message_failed")]
+    ScheduledMessageFailed,
 }

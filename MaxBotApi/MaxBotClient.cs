@@ -88,7 +88,8 @@ public class MaxBotClient : IMaxBotClient
         using StreamContent fileContent = new(fs);
         fileContent.Headers.Add("Content-Type", "application/octet-stream");
         fileContent.Headers.Add("Content-Disposition", contentDisposition);
-
+        if (!string.IsNullOrEmpty(request.IdempotencyKey))
+            fileContent.Headers.Add("IdempotencyKey", request.IdempotencyKey);
         var content = new MultipartFormDataContent();
         content.Add(fileContent);
         var httpRequest = new HttpRequestMessage(request.HttpMethod, url) { Content = content };
@@ -166,17 +167,20 @@ public class MaxBotClient : IMaxBotClient
             var httpRequest = new HttpRequestMessage(request.HttpMethod, url) { Content = httpContent };
 
             httpRequest.Headers.Add("Authorization", _options.Token);
-            string? message = httpRequest.Content?.ReadAsStringAsync().Result;
+            if (!string.IsNullOrEmpty(request.IdempotencyKey))
+                httpRequest.Headers.Add("IdempotencyKey", request.IdempotencyKey);
+
+            string? message = httpRequest.Content?.ReadAsStringAsync(cts.Token).Result;
 
             // httpContent.Headers.ContentLength must be called after OnMakingApiRequest, because it enforces the
             // final ContentLength header, and OnMakingApiRequest might modify the content, leading to discrepancy
             if (httpContent != null && _options.RetryThreshold > 0 && _options.RetryCount > 1 && httpContent.Headers.ContentLength == null)
-                await httpContent.LoadIntoBufferAsync().ConfigureAwait(false);
+                await httpContent.LoadIntoBufferAsync(cts.Token).ConfigureAwait(false);
 
             HttpResponseMessage httpResponse;
             try
             {
-                httpResponse = await _httpClient.SendAsync(httpRequest, cancellationToken).ConfigureAwait(false);
+                httpResponse = await _httpClient.SendAsync(httpRequest, cts.Token).ConfigureAwait(false);
             }
             catch (TaskCanceledException exception)
             {
@@ -193,18 +197,18 @@ public class MaxBotClient : IMaxBotClient
                 if (httpResponse.StatusCode != HttpStatusCode.OK)
                 {
                     var failedApiResponse = await DeserializeContent<ApiResponse>(httpResponse,
-                        response => !response.Success && response.Message != null, cancellationToken).ConfigureAwait(false);
+                        response => !response.Success && response.Message != null, cts.Token).ConfigureAwait(false);
 
                     if (httpResponse.StatusCode == HttpStatusCode.TooManyRequests && _options.RetryThreshold > 0 && attempt <= _options.RetryCount)
                     {
-                        await Task.Delay(5 * 1000, cancellationToken).ConfigureAwait(false);
+                        await Task.Delay(5 * 1000, cts.Token).ConfigureAwait(false);
                         continue; // retry attempt
                     }
 
                     var apiResponseException = ExceptionsParser.Parse(failedApiResponse);
                     if (apiResponseException.Code.Equals("attachment.not.ready") && attempt <= _options.RetryWaitAttachment)
                     {
-                        await Task.Delay(attempt * 5000, cancellationToken).ConfigureAwait(false);
+                        await Task.Delay(attempt * 5000, cts.Token).ConfigureAwait(false);
                         continue;
                     }
 
@@ -215,7 +219,7 @@ public class MaxBotClient : IMaxBotClient
                 string response = string.Empty;
                 try
                 {
-                    response = await httpResponse.Content.ReadAsStringAsync(cancellationToken);
+                    response = await httpResponse.Content.ReadAsStringAsync(cts.Token);
                     deserializedObject = JsonSerializer.Deserialize<TResponse>(response, JsonBotAPI.Options);
                 }
                 catch (Exception exception)
