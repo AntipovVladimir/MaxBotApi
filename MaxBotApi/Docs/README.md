@@ -63,6 +63,16 @@ Install-Package MaxBotApi
 | &#10004; | **GET** /videos/{_videoToken_}  | [Получить информацию о видео](#method-getvideoinfo) |
 | &#10004; | **POST** /answers               | [Ответ на Callback](#method-answercallback)         |
 
+### scheduled messages
+
+|          | метод                                     | описание                                                            |
+|----------|-------------------------------------------|---------------------------------------------------------------------|
+| &#10004; | **GET** /scheduled-messages               | [Получение отложенных сообщений](#method-getscheduledmessages)      |
+| &#10004; | **POST** /scheduled-messages              | [Отправить отложенное сообщение](#method-sendscheduledmessage)      |
+| &#10004; | **PUT** /scheduled-messages               | [Редактирование отложенное сообщения](#method-editscheduledmessage) |
+| &#10004; | **DELETE** /scheduled-messages            | [Удалить отложенное сообщение](#method-deletescheduledmessage)      |
+| &#10004; | **GET** /scheduled-messages?{_messageId_} | [Получить отложенное сообщение](#method-getscheduledmessage)        |
+
 ### chats
 
 |          | метод                                       | описание                                                                               |
@@ -123,12 +133,54 @@ Install-Package MaxBotApi
 <a id="changelog"></a>
 
 ---
+
+## изменения 1.0.20
+
++ Добавлен функционал запланированных сообщений:
++
+    - добавлены типы обновления ScheduledMessageCreatedUpdate, ScheduledMessageEditedUpdate, ScheduledMessageRemovedUpdate, ScheduledMessageFailedUpdate
++
+    - добавлены типы данных:
++
+    -
+        - [ScheduledMessage](#model-scheduledmessage),
++
+    -
+        - [NewScheduledMessageBody](#model-newscheduledmessagebody),
++
+    -
+        - [ScheduledMessagesResponse](#model-scheduledmessagesresponse),
++
+    -
+        - [ApiScheduledMessage](#model-apischeduledmessage)
++
+    - добавлены методы:
++
+    -
+        - [SendScheduledMessage](#method-sendscheduledmessage),
++
+    -
+        - [GetScheduledMessage](#method-getscheduledmessage),
++
+    -
+        - [GetScheduledMessages](#method-getscheduledmessages),
++
+    -
+        - [EditScheduledMessage](#method-editscheduledmessage),
++
+    -
+        - [DeleteScheduledMessage](#method-deletescheduledmessage)
+
 ## изменения 1.0.19.5
-- Коррекитировка поля User в BotAddedUpdate и BotRemovedUpdate - оно опциональное, не передается только если событие происходит в канале. 
+
+- Коррекитировка поля User в BotAddedUpdate и BotRemovedUpdate - оно опциональное, не передается только если событие происходит в канале.
+
 ## изменения 1.0.19.4
+
 - Удалено поле User из BotAddedUpdate (см https://dev.max.ru/docs-api/changelog-api/ за ноябрь 2026)
 
 ## изменения 1.0.19.3
+
 + Добавлены заглушки для анонсированных апдейтов message_chat_created, message_delived, message_read
 + Реализован апдейт bot_admin_permissions_changed
 
@@ -436,6 +488,10 @@ MessageChatCreated
 BotAdminPermissionsChanged
 MessageDelivered
 MessageRead
+ScheduledMessageCreatedUpdate
+ScheduledMessageEditedUpdate
+ScheduledMessageRemovedUpdate
+ScheduledMessageFailedUpdate
 ```
 
 ### bot
@@ -739,6 +795,123 @@ async Task<VideoInfo> GetVideoInfo(string video_token)
 + **video_token** (string) Токен видео-вложения
 
 Возвращает объект [**VideoInfo**](#model-videoinfo)
+
+### scheduled messages
+
+#### Отложенные (запланированные) сообщения
+
+<a id="method-getscheduledmessages"></a>
+
+```csharp
+async Task<ScheduledMessagesResponse> GetScheduledMessages(long chatId, DateTime? before = null, DateTime? after = null, DateTime? from = null, DateTime? to = null, int? count = null)
+    
+async Task<ScheduledMessagesResponse> GetScheduledMessages(IEnumerable<string> messageIds, DateTime? before = null, DateTime? after = null, DateTime? from = null, DateTime? to = null, int? count = null);
+```
+
+Метод возвращает информацию о сообщении или массив запланированных сообщений из чата. Для выполнения запроса нужно указать один из параметров — chat_id или
+message_ids:
+
++ **chat_id** (long) — метод возвращает массив отложенных сообщений из указанного чата. Сообщения возвращаются в обратном порядке: последние сообщения будут
+  первыми в
+  массиве.
+  ID чата, чтобы получить сообщения из определённого чата. Обязательный параметр, если не указан message_ids
+
+
++ **message_ids** (IEnumerable<**string**>) — метод возвращает информацию о запрошенных отложенных сообщениях. Можно указать один идентификатор или несколько.
+  Список ID
+  сообщений, которые нужно получить (через запятую). Обязательный параметр, если не указан chat_id
+
++ **before** (DateTime?) - Время, до которого будут запрошены все комментарии с начала чата
++ **after** (DateTime?) - Время, начиная с которого будут запрошены все комментарии до конца чата
++ **from** (DateTime?) - Устаревший параметр, скоро будет удалён. Используйте параметр before
++ **to** (DateTime?) - Устаревший параметр, скоро будет удалён. Используйте параметр after
++ **count** (int?) - Максимальное количество сообщений в ответе, по умолчанию 50
+
+Возвращает объект [**ScheduledMessagesResponse**](#model-scheduledmessagesresponse)
+
+#### Отправка запланированного (отложенного) сообщения
+
+<a id="method-sendscheduledmessage"></a>
+
+```csharp
+async Task<ApiScheduledMessage> SendScheduledMessage(long userId, DateTime scheduledAt, string? text, bool disableLinkPreview = false, NewMessageLink? link = null, TextFormat? format = null, IEnumerable<AttachmentRequest>? attachments = null
+
+async Task<ApiScheduledMessage> SendScheduledMessageToChat(long chatId, DateTime scheduledAt, string? text, bool disableLinkPreview = false, NewMessageLink? link = null, TextFormat? format = null, IEnumerable<AttachmentRequest>? attachments = null
+```
+
+_используйте SendScheduledMessage с указанием user_id, если хотите отправить сообщение пользователю._
+
+_используйте SendScheduledMessageToChat с указанием chat_id, если хотите отправить сообщение в группу_.
+
++ **user_id** (long) - Если вы хотите отправить сообщение пользователю, укажите его ID
++ **chat_id** (long) - Если сообщение отправляется в чат, укажите его ID
++ **disable_link_preview** (bool) - Если false, сервер не будет генерировать превью для ссылок в тексте сообщения
++ **text** (string?) - Новый текст сообщения, до 4000 символов
++ **attachments** (IEnumerable<[AttachmentRequest](#model-attachmentrequest)>?) - Вложения сообщения. Если пусто, все вложения будут удалены
++ **link** ([NewMessageLink](#model-newmessagelink)?) - Ссылка на сообщение (для ответов и репостов)
++ **notify** (bool) - Если false, участники чата не будут уведомлены (по умолчанию true)
++ **text_format** ([TextFormat](#enum-textformat)?) - Если установлен, текст сообщения будет форматирован данным способом, возможные варианты **Markdown** или *
+  *HTML**
++ **scheduledAt** (DateTime) - Запланированное время отправки отложенного сообщения. Должно быть больше текущего времени. Сообщение можно отложить максимум на
+  365 дней
+
+Возвращает объект [**ApiScheduledMessage**](#model-apischeduledmessage)
+
+#### Изменение запланированного (отложенного) сообщения
+
+<a id="method-editscheduledmessage"></a>
+
+```csharp
+async Task<ScheduledMessage> EditScheduledMessage(string messageId, DateTime scheduledAt, string? text, NewMessageLink? link = null, TextFormat? format = null, IEnumerable<AttachmentRequest>? attachments = null)
+```
+
+Редактирует запланированное (отложенное) сообщение в чате. Если поле attachments равно null, вложения текущего сообщения не изменяются. Если в этом поле передан
+пустой список, все вложения
+будут удалены
+
+_С помощью метода можно отредактировать сообщения, которые запланированы к отправке_
+
++ **message_id** (string) - ID редактируемого сообщения
++ **text** (string?) - Новый текст сообщения, до 4000 символов
++ **attachments** (IEnumerable<[AttachmentRequest](#model-attachmentrequest)>) - Вложения сообщения. Если пусто, все вложения будут удалены
++ **link** ([NewMessageLink](#model-newmessagelink)?) - Ссылка на сообщение (для ответов и репостов)
++ **notify** (bool) - Если false, участники чата не будут уведомлены (по умолчанию true)
++ **text_format** ([TextFormat](#enum-textformat)?) - Если установлен, текст сообщения будет форматирован данным способом, возможные варианты **Markdown** или *
+  *HTML**
++ **scheduledAt** (DateTime) - Запланированное время отправки отложенного сообщения. Должно быть больше текущего времени. Сообщение можно отложить максимум на
+  365 дней
+
+Возвращает объект [**ScheduledMessage**](#model-scheduledmessage)
+
+#### Удаление запланированного (отложенного) сообщения
+
+<a id="method-deletescheduledmessage"></a>
+
+```csharp
+async Task<ApiResponse> DeleteScheduledMessage(string messageId) 
+```
+
+Удаляет запланированное сообщение в диалоге или чате, если бот имеет разрешение на удаление сообщений
+
+_С помощью метода можно удалять сообщения, которые еще не опубликованы_
+
++ **message_id** (string) - ID удаляемого сообщения
+
+Возвращает объект [**ApiResponse**](#model-apiresponse)
+
+#### Получение запланированного (отложенного) сообщения
+
+<a id="method-getscheduledmessage"></a>
+
+```csharp
+async Task<ScheduledMessage> GetScheduledMessage(string messageId)
+```
+
+Возвращает запланированное (отложенное) сообщение по его ID
+
++ **message_id** (string) - ID сообщения (mid), чтобы получить одно сообщение в чате
+
+Возвращает объект [**ScheduledMessage**](#model-scheduledmessage)
 
 ### chat
 
@@ -1094,8 +1267,11 @@ public class CommentMessage
     public required CommentMessageBody Body { get; set; }    
 }
 ```
+
 <a id="model-commentlinkedmessage"></a>
+
 #### CommentLinkedMessage
+
 ```csharp
 class CommentLinkedMessage
 {
@@ -1112,7 +1288,6 @@ class CommentLinkedMessage
     public required CommentMessageBody Message { get; set; }    
 }
 ```
-
 
 <a id="model-commentmessagebody"></a>
 
@@ -1155,6 +1330,17 @@ public class CommentsResponse
 public class ApiMessage
 {
     public required Message Message { get; set; }
+}
+```
+
+<a id="model-apischeduledmessage"></a>
+
+#### ApiScheduledMessage
+
+```csharp
+public class ApiScheduledMessage
+{
+    public required ScheduledMessage Message { get; set; }
 }
 ```
 
@@ -2046,6 +2232,21 @@ public class Message
 }
 ```
 
+<a id="model-scheduledmessage"></a>
+
+#### ScheduledMessage
+
+```csharp
+public class ScheduledMessage: Message
+{
+    // Запланированное время отправки отложенного сообщения в формате Unix timestamp в миллисекундах
+    // Должно быть больше текущего времени
+    // Сообщение можно отложить максимум на 365 дней
+    // Если при [редактировании](/docs-api/methods/PUT/scheduled-messages/ отложенного сообщения изменить scheduled_at, то mid тоже изменится. Также mid меняет своё значение после фактической отправки отложенного сообщений. Новый идентификатор mid вернётся в событии message_created. Используйте его для дальнейшей работы с отправленным сообщением, например получения информации GET /messages
+    public DateTime ScheduledAt { get; set; }
+
+```
+
 <a id="model-messagebody"></a>
 
 #### MessageBody
@@ -2079,6 +2280,18 @@ public class MessagesResponse
 {
     // Массив сообщений
     public required Message[]  Messages { get; set; }
+}
+```
+
+<a id="model-scheduledmessagesresponse"></a>
+
+#### ScheduledMessagesResponse
+
+```csharp
+public class ScheduledMessagesResponse
+{
+    // Массив сообщений
+    public required ScheduledMessage[]  Messages { get; set; }
 }
 ```
 
@@ -2117,6 +2330,21 @@ public class NewMessageBody
     // по умолчанию форматирование текста в HTML
     public TextFormat? TextFormat { get; set; }    
 }
+```
+
+<a id="model-newscheduledmessagebody"></a>
+
+#### NewScheduledMessageBody
+
+```csharp
+public class NewScheduledMessageBody : NewMessageBody
+{
+    // Запланированное время отправки отложенного сообщения в формате Unix timestamp в миллисекундах
+    // Должно быть больше текущего времени
+    // Сообщение можно отложить максимум на 365 дней
+    public required DateTime ScheduledAt { get; set; }    
+}
+
 ```
 
 <a id="model-newmessagelink"></a>
@@ -2202,8 +2430,12 @@ public class Subscriptions
 [ChatTitleChangedUpdate](#model-chattitlechangedupdate) |
 [CommentCreatedUpdate](#model-commentcreatedupdate) |
 [CommentEditedUpdate](#model-commenteditedupdate) |
-[CommentRemovedUpdate](#model-commentremovedupdate)
-[BotAdminPermissionsUpdate](#model-botadminpermissionsupdate)
+[CommentRemovedUpdate](#model-commentremovedupdate) |
+[BotAdminPermissionsUpdate](#model-botadminpermissionsupdate) |
+[ScheduledMessageCreatedUpdate](#model-scheduledmessagecreatedupdate) |
+[ScheduledMessageEditedUpdate](#model-scheduledmessageeditedupdate) |
+[ScheduledMessageRemovedUpdate](#model-scheduledmessageremovedupdate) |
+[ScheduledMessageFailedUpdate](#model-scheduledmessagefailedupdate)
 
 ```csharp
 public abstract class Update
@@ -2559,6 +2791,76 @@ class BotAdminPermissionsUpdate : Update
 
     // Возможные значения в enum: "read_all_messages" "add_remove_members" "add_admins" "change_chat_info" "pin_message" "write" "can_call" "edit_link" "post_edit_delete_message" "edit_message" "delete_message" "edit" "delete"
     public ChatAdminPermission[]? Permissions { get; set; }    
+}
+```
+
+<a id="model-scheduledmessagecreatedupdate"></a>
+
+- #### ScheduledMessageCreatedUpdate
+
+ ```csharp
+class ScheduledMessageCreatedUpdate : Update
+{
+    // Новое созданное сообщение
+    public required ScheduledMessage Message { get; set; }
+
+    // Текущий язык пользователя в формате IETF BCP 47
+    public string? UserLocale { get; set; }
+}
+
+```
+
+<a id="model-scheduledmessageeditedupdate"></a>
+
+- #### ScheduledMessageEditedUpdate
+
+```csharp
+public class ScheduledMessageEditedUpdate : Update
+{
+    // Отредактированное сообщение
+    public required ScheduledMessage Message { get; set; }
+}
+
+```
+
+<a id="model-scheduledmessageremovedupdate"></a>
+
+- #### ScheduledMessageRemovedUpdate
+
+```csharp
+public class ScheduledMessageRemovedUpdate : Update
+{
+    // ID удаленного сообщения или поста
+    public required string MessageId { get; set; }
+
+    // ID чата или канала, где произошло событие
+    public long ChatId { get; set; }
+
+    // Пользователь, удаливший сообщение или пост
+    public long UserId { get; set; }
+}
+
+```
+
+<a id="model-scheduledmessagefailedupdate"></a>
+
+- #### ScheduledMessageFailedUpdate
+
+```csharp
+public class ScheduledMessageFailedUpdate : Update
+{
+    // ID отложенного сообщения или поста, который не удалось отправить
+    public required string MessageId { get; set; }
+
+    // ID чата или канала, в котором отложенное сообщение не удалось отправить
+    public long ChatId { get; set; }
+
+    // ID пользователя, создавшего отложенное сообщение или пост, который не удалось отправить
+    public long UserId { get; set; }
+    
+    // Причина возникновения события
+    // Возможные значения: 1 — исчерпан лимит попыток отправки
+    public int? Reason { get; set; }
 }
 ```
 
@@ -2970,7 +3272,15 @@ public enum UpdateType
     // заглушка для анонсированного апдейта
     MessageDelivered,
     // заглушка для анонсированного апдейта
-    MessageRead
+    MessageRead,
+    // создано отложенное сообщение в чате или пост в канале с указанием запланированного времени отправки. Пока событие работает только в каналах для отложенных постов. Возникает при отправке POST-запроса /scheduled-messages
+    ScheduledMessageCreated,
+    // отредактировано отложенное сообщение или пост. Пока событие работает только в каналах для отложенных постов. Событие возникает при отправке PUT-запроса /scheduled-messages
+    ScheduledMessageEdited,
+    // удалено отложенное сообщение или пост. Пока событие работает только в каналах для отложенных постов. Событие возникает при отправке DELETE-запроса /scheduled-messages
+    ScheduledMessageRemoved,
+    // ошибка отправки отложенного сообщения или поста. Пока событие работает только в каналах для отложенных постов. Событие возникает после того, как исчерпан лимит попыток отправки. В этом случае отложенные сообщения или посты помечаются как ошибочные. Например, если канал, в который отправлен отложенный пост, был удалён до запланированного времени отправки поста, бэкенд не отправляет сообщение, а удаляет его с указанием причины
+    ScheduledMessageFailed,
 }
 ```
 
